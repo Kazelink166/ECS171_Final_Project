@@ -3,8 +3,8 @@
   'use strict';
 
   const COLORS = {
-    'XGBoost': '#147b75',
-    'Extra Trees': '#4278b3',
+    'XGBoost': '#1d4ed8',
+    'Extra Trees': '#0b83ba',
     'Random Forest': '#bc7e37',
     'Linear Regression': '#8b65aa',
   };
@@ -30,7 +30,7 @@
     return node;
   };
   const fmt = (value, digits = 3) => Number.isFinite(value) ? value.toFixed(digits) : 'N/A';
-  const color = (name, index) => COLORS[name] || ['#147b75', '#4278b3', '#bc7e37', '#8b65aa'][index % 4];
+  const color = (name, index) => COLORS[name] || ['#1d4ed8', '#0b83ba', '#bc7e37', '#8b65aa'][index % 4];
   let activeSetting = 'PCA';
   const modelCol = (name, setting = activeSetting) => setting === 'PCA' ? name + '_predicted_rings' : 'NoPCA_' + name + '_predicted_rings';
   const settingLabel = setting => setting === 'PCA' ? 'PCA ON · 2 PCs' : 'PCA OFF · 9 encoded features';
@@ -315,7 +315,7 @@
         const e = Math.abs(predicted - actual);
         const circ = svgNode('circle', {
           cx: sx(actual), cy: sy(predicted), r: 3.2,
-          fill: e <= 2 ? '#1c9186' : '#df9960', 'fill-opacity': .56,
+          fill: e <= 2 ? '#2563eb' : '#df9960', 'fill-opacity': .56,
           stroke: 'white', 'stroke-width': .55, tabindex: 0, role: 'button',
           'aria-label': 'Row ' + row.original_row_index + ', actual ' + actual + ', predicted ' + fmt(predicted, 2),
         });
@@ -373,7 +373,6 @@
     }
     /* V3 extra visualization functions injected below. */
     const metricsMap = Object.fromEntries((data.metrics || []).map(r => [r.Setting + '|' + r.Model, r]));
-    const cvMap = Object.fromEntries((data.cv || []).map(r => [r.Setting + '|' + r.Model, r]));
     const ciMap = Object.fromEntries((data.bootstrap || []).map(r => [r.Setting + '|' + r.Model, r]));
     const modelMetric = (setting, model) => metricsMap[setting + '|' + model];
 
@@ -449,7 +448,6 @@
         area.append(box);
       }
       renderPair();
-      renderPcaPaired();
     }
 
     function renderPair() {
@@ -484,40 +482,10 @@
       }
     }
 
-    function renderPcaPaired() {
-      const target = $('#pca-paired-body');
-      target.replaceChildren();
-      for (const name of names) {
-        const result = pairedResult('PCA',name,'NoPCA',name);
-        if (!result) continue;
-        const difference = Number(result.MAE_Difference_A_minus_B);
-        let label = 'No clear difference';
-        if (Number(result.CI_Lower_95) > 0) label = 'No PCA lower MAE';
-        if (Number(result.CI_Upper_95) < 0) label = 'PCA lower MAE';
-        const tr = make('tr');
-        for (const val of [name,(difference>0?'+':'')+fmt(difference,4),'['+fmt(result.CI_Lower_95,4)+', '+fmt(result.CI_Upper_95,4)+']',label]) tr.append(make('td','',val));
-        target.append(tr);
-      }
-    }
-
-    function renderBenchmark() {
-      const target = $('#benchmark-body');
-      target.replaceChildren();
-      for (const setting of ['PCA','NoPCA']) {
-        for (const name of names) {
-          const test = modelMetric(setting,name), cross = cvMap[setting+'|'+name];
-          const tr = make('tr',activeSetting === setting ? 'highlighted' : '');
-          for (const val of [settingLabel(setting),name,fmt(Number(cross.CV_MAE),4),fmt(Number(test.MAE),4),fmt(Number(test.RMSE),4),fmt(Number(test.R2),4)]) tr.append(make('td','',val));
-          target.append(tr);
-        }
-      }
-    }
-
     function render() {
       renderModeControls();
       renderPcaImpact();
       renderConfidence();
-      renderBenchmark();
       $('#rings-min-value').textContent = String(state.min);
       $('#rings-max-value').textContent = String(state.max);
       $('#ring-description').textContent = state.min + ' - ' + state.max;
